@@ -1,0 +1,16 @@
+{
+  "name": "LIPintar standalone - Due follow-up reminders",
+  "active": false,
+  "nodes": [
+    {"id":"5e2f3d94-17d7-4d96-97b7-58a90ee2cb39","webhookId":"d6ee3e76-b724-4a06-8b2d-b37eaa96d756","name":"Authenticated follow-up event","type":"n8n-nodes-base.webhook","typeVersion":2,"position":[0,0],"parameters":{"httpMethod":"POST","path":"lipintar-standalone-followup","authentication":"headerAuth","responseMode":"responseNode","options":{}}},
+    {"id":"6e310198-1efa-4182-b75c-ee1f46ceeb5e","name":"Validate reminder","type":"n8n-nodes-base.code","typeVersion":2,"position":[220,0],"parameters":{"jsCode":"const { type, event_id } = $input.first().json.body ?? {};\nif (type !== 'followup.due' || typeof event_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(event_id)) throw new Error('Invalid reminder');\nreturn [{ json: { event_id } }];"}},
+    {"id":"a0c6ee69-a09e-4706-976e-d38cbd43f68e","name":"Notify operator via Gmail","type":"n8n-nodes-base.gmail","typeVersion":2.2,"position":[440,0],"parameters":{"resource":"message","operation":"send","sendTo":"configure-recipient@example.invalid","subject":"LIPintar: An application follow-up is due","emailType":"text","message":"={{ 'Open LIPintar to review due follow-ups. Automation event: ' + $json.event_id }}","options":{"appendAttribution":false}}},
+    {"id":"03110203-6d85-4958-8ffd-59283830e171","name":"Acknowledge","type":"n8n-nodes-base.respondToWebhook","typeVersion":1.4,"position":[660,0],"parameters":{"respondWith":"noData","options":{"responseCode":204}}}
+  ],
+  "connections": {
+    "Authenticated follow-up event":{"main":[[{"node":"Validate reminder","type":"main","index":0}]]},
+    "Validate reminder":{"main":[[{"node":"Notify operator via Gmail","type":"main","index":0}]]},
+    "Notify operator via Gmail":{"main":[[{"node":"Acknowledge","type":"main","index":0}]]}
+  },
+  "settings":{"executionOrder":"v1","saveDataSuccessExecution":"none","saveDataErrorExecution":"none","saveManualExecutions":false,"saveExecutionProgress":false}
+}

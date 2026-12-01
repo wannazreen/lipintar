@@ -1,0 +1,16 @@
+{
+  "name": "LIPintar standalone - Application events",
+  "active": false,
+  "nodes": [
+    {"id":"eb792b28-a16a-47d6-bd81-78532ac9c7ee","webhookId":"ce74be89-6d78-4e04-bdb2-f275b5d02434","name":"Authenticated application event","type":"n8n-nodes-base.webhook","typeVersion":2,"position":[0,0],"parameters":{"httpMethod":"POST","path":"lipintar-standalone-application","authentication":"headerAuth","responseMode":"responseNode","options":{}}},
+    {"id":"0ff1141c-bc87-4664-89a1-ea8a483db933","name":"Validate event","type":"n8n-nodes-base.code","typeVersion":2,"position":[220,0],"parameters":{"jsCode":"const { type, event_id } = $input.first().json.body ?? {};\nconst subjects = { 'application.generated': 'LIPintar: Application draft generated', 'application.submitted': 'LIPintar: Application marked submitted' };\nif (!Object.hasOwn(subjects, type) || typeof event_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(event_id)) throw new Error('Invalid event');\nreturn [{ json: { subject: subjects[type], event_id } }];"}},
+    {"id":"ef3609c6-40a8-44a7-9f87-81a95cdae898","name":"Notify operator via Gmail","type":"n8n-nodes-base.gmail","typeVersion":2.2,"position":[440,0],"parameters":{"resource":"message","operation":"send","sendTo":"configure-recipient@example.invalid","subject":"={{ $json.subject }}","emailType":"text","message":"={{ 'Automation event: ' + $json.event_id }}","options":{"appendAttribution":false}}},
+    {"id":"eb9a230e-45ca-47ff-ab43-1cd26a93c88e","name":"Acknowledge","type":"n8n-nodes-base.respondToWebhook","typeVersion":1.4,"position":[660,0],"parameters":{"respondWith":"noData","options":{"responseCode":204}}}
+  ],
+  "connections": {
+    "Authenticated application event":{"main":[[{"node":"Validate event","type":"main","index":0}]]},
+    "Validate event":{"main":[[{"node":"Notify operator via Gmail","type":"main","index":0}]]},
+    "Notify operator via Gmail":{"main":[[{"node":"Acknowledge","type":"main","index":0}]]}
+  },
+  "settings":{"executionOrder":"v1","saveDataSuccessExecution":"none","saveDataErrorExecution":"none","saveManualExecutions":false,"saveExecutionProgress":false}
+}

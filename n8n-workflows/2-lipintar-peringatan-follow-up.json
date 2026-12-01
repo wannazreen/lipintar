@@ -1,0 +1,257 @@
+{
+  "name": "LIPintar 2 - Peringatan Follow-up",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "61075e67-0455-456d-a95d-2b42c630fd51",
+      "name": "Setiap Hari 9 Pagi",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "Av7n7rh9U1hUqJmh",
+          "cachedResultName": "lipintar_permohonan"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "Dihantar"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "4de62947-29ea-421a-b66f-ca7f9e3dbc29",
+      "name": "Ambil Permohonan Dihantar",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Pilih permohonan berstatus 'Dihantar' yang sudah >= 7 hari dan belum diberi peringatan\nconst HARI = 7;\nconst now = Date.now();\nconst out = [];\nfor (const item of $input.all()) {\n  const j = item.json;\n  if (!j.id || !j.email) continue;\n  if (j.status !== 'Dihantar') continue;\n  if (j.follow_up_dihantar === true || j.follow_up_dihantar === 'true') continue;\n  const t = new Date(j.tarikh_hantar || j.createdAt).getTime();\n  if (isNaN(t)) continue;\n  const hari = Math.floor((now - t) / 86400000);\n  if (hari >= HARI) out.push({ json: { ...j, hari } });\n}\nreturn out;"
+      },
+      "id": "c813ca29-9ad7-4198-8673-3e54d6d91e46",
+      "name": "Tapis Lebih 7 Hari",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tulis draf e-mel follow-up yang sopan, ringkas (maksimum 120 patah perkataan) dan profesional dalam {{ $json.bahasa === 'BI' ? 'Bahasa Inggeris' : 'Bahasa Melayu' }}, daripada seorang pelajar kepada syarikat, berkenaan permohonan Latihan Industri yang dihantar kira-kira {{ $json.hari }} hari lalu.\n\nNama pelajar: {{ $json.nama }}\nKursus: {{ $json.kursus }}\nSyarikat: {{ $json.syarikat }}\nJawatan: {{ $json.jawatan }}\n\nPeraturan: jangan reka fakta, jangan mendesak, ucap terima kasih, nyatakan minat yang berterusan, dan akhiri dengan nama pelajar.\nBalas dengan teks e-mel sahaja, tanpa baris subjek.",
+        "hasOutputParser": false
+      },
+      "id": "ad296a2b-340f-40e6-ad6b-b682e62dab68",
+      "name": "Draf Follow-up (AI)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "deepseek-chat",
+        "options": {
+          "temperature": 0.4,
+          "responseFormat": "text"
+        }
+      },
+      "id": "32b28fcd-9985-449f-85fc-94eaf7a6125b",
+      "name": "DeepSeek Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        660,
+        220
+      ],
+      "credentials": {
+        "deepSeekApi": {
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Tapis Lebih 7 Hari').item.json.email }}",
+        "subject": "=LIPintar: Masa untuk follow-up dengan {{ $('Tapis Lebih 7 Hari').item.json.syarikat }}",
+        "emailType": "html",
+        "message": "=<p>Hai {{ $('Tapis Lebih 7 Hari').item.json.nama }},</p><p>Sudah {{ $('Tapis Lebih 7 Hari').item.json.hari }} hari sejak anda memohon LI di <b>{{ $('Tapis Lebih 7 Hari').item.json.syarikat }}</b> dan belum ada jawapan. Ini draf e-mel follow-up yang boleh anda <b>semak, ubah dan hantar sendiri</b>:</p><div style='border-left:4px solid #1F7A70;padding:8px 14px;white-space:pre-wrap;background:#F3F8F6'>{{ $json.text }}</div><p>Jika syarikat sudah membalas, kemas kini status dalam LIPintar supaya peringatan ini berhenti.</p><p>Semoga berjaya!<br>LIPintar</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "39694520-55f7-4d9d-aaee-919a7f116a5b",
+      "name": "E-mel Peringatan",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        980,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "8242850b-14bc-4be7-aac8-d3c964d2c7a0"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "Av7n7rh9U1hUqJmh",
+          "cachedResultName": "lipintar_permohonan"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Tapis Lebih 7 Hari').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "follow_up_dihantar": true
+          },
+          "schema": [
+            {
+              "id": "follow_up_dihantar",
+              "displayName": "follow_up_dihantar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "793d9cdc-b30c-42aa-b756-45fa98650423",
+      "name": "Tanda Follow-up Dihantar",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Setiap Hari 9 Pagi": {
+      "main": [
+        [
+          {
+            "node": "Ambil Permohonan Dihantar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ambil Permohonan Dihantar": {
+      "main": [
+        [
+          {
+            "node": "Tapis Lebih 7 Hari",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tapis Lebih 7 Hari": {
+      "main": [
+        [
+          {
+            "node": "Draf Follow-up (AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draf Follow-up (AI)": {
+      "main": [
+        [
+          {
+            "node": "E-mel Peringatan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-mel Peringatan": {
+      "main": [
+        [
+          {
+            "node": "Tanda Follow-up Dihantar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Draf Follow-up (AI)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
