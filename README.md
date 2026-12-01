@@ -14,6 +14,8 @@ npm run dev
 
 Buka [LIPintar di localhost](http://127.0.0.1:5500). `.env.example` menyediakan mod **MOCK** dengan data simulasi berlabel, tanpa kunci API. Hentikan pelayan dengan `Ctrl+C`. Lihat [SETUP-V3.md](SETUP-V3.md) untuk pembekal langsung dan ujian.
 
+Untuk demo pada Wi-Fi yang sama, jalankan `ipconfig` untuk mendapatkan alamat IPv4 penyesuai Wi-Fi. Jalankan `npm run demo:lan -- <IPv4-Wi-Fi>` dan kongsi pautan `/index.html` yang dipaparkan. Akaun demo sementara dan data simulasi digunakan. Gunakan pengehosan HTTPS untuk akses dari rangkaian lain.
+
 Untuk mod langsung, satu kunci DeepSeek menyokong carian, pengambilan halaman dan penjanaan. Tavily dan n8n adalah pilihan.
 
 ## Aliran pelajar

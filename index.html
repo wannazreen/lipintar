@@ -470,6 +470,7 @@
   };
   // ---------- Sesi log masuk ----------
   const SESI_EVENT = 'lipintar_sesi_event';
+  const notifySessionChange = () => store.set(SESI_EVENT, Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'));
   let sesiPapar = null;
   const sesiSemasa = () => sesiPapar && Date.parse(sesiPapar.tamat) > Date.now() ? sesiPapar : null;
   const kunciProfil = email => 'lipintar_profil_' + email;
@@ -1049,7 +1050,7 @@
         else store.set(kunciProfil(d.email), { nama: d.nama });
       }
       $('formAuth').reset(); masuk(d, modAuth === 'daftar' ? 'Akaun berjaya didaftar. Lengkapkan profil anda.' : 'Selamat kembali, ' + String(d.nama || '').split(' ')[0] + '!');
-      store.set(SESI_EVENT, crypto.randomUUID());
+      notifySessionChange();
     } catch (err) { salah(err.message); }
     finally { btn.disabled = false; btn.querySelector('span').textContent = modAuth === 'daftar' ? 'Daftar & mula' : 'Log masuk'; }
   });
@@ -1086,7 +1087,7 @@
     tamatSesi('Menamatkan sesi…');
     try {
       await api('/logout', { tanpaSesi: true, body: {}, signal: AbortSignal.timeout(10000) });
-      store.set(SESI_EVENT, crypto.randomUUID());
+      notifySessionChange();
       tamatSesi('Anda telah log keluar.');
     } catch { tamatSesi('Pelayan tidak dapat menamatkan sesi. Cuba log keluar semula.'); }
     finally { $('btnAuth').disabled = false; }

@@ -6,6 +6,12 @@ Use Node.js 24 or newer and open the `lipintar-v3` directory in VS Code. Run `np
 
 `DATABASE_PATH` defaults to `data/lipintar.sqlite`. SQLite creates the schema on startup. Back up the database with the app stopped or a SQLite-compatible backup tool. Existing accounts and applications from the older n8n app have no local copy in this project. The numbered n8n workflows remain historical reference.
 
+### Same Wi-Fi demo
+
+On Windows, run `ipconfig` and copy the IPv4 address listed under the Wi-Fi adapter. Run `npm run demo:lan -- <IPv4>` from the project folder. On the other laptop, open the printed URL, which ends in `/index.html`. Leave the terminal running. If Windows asks for network access, allow Node.js on the trusted **Private** network. Some guest Wi-Fi networks block connections between devices.
+
+The Wi-Fi demo uses HTTP, mock results and a separate in-memory database. Use example accounts and resumes. For real use from other networks, run the app on an HTTPS Node.js host with persistent storage. Keep the page and API on the same origin and link to that URL from any external website.
+
 ## Provider configuration
 
 - Start with `AI_MODE=mock` and exercise the full application. Mock search provides labelled software-role examples, returns no results for unrelated roles, and simulates a provider error when the company is `Mock search error`.
